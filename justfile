@@ -50,7 +50,7 @@ test version="latest":
 
 ci: lint test
 
-# Tag vX.Y.Z on trunk, move the floating vX major tag, push both, and create a GitHub Release
+# Tag vX.Y.Z on trunk, move the floating vX major tag, push both, and create a draft GitHub Release
 release version="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -96,7 +96,7 @@ release version="":
         exit 1
     fi
 
-    read -r -p "Tag ${tag}, move ${major_tag} -> ${tag} at $(git rev-parse --short HEAD), and publish GitHub Release? [y/N] " reply || reply=""
+    read -r -p "Tag ${tag}, move ${major_tag} -> ${tag} at $(git rev-parse --short HEAD), and create draft GitHub Release? [y/N] " reply || reply=""
     case "${reply}" in
         y | Y | yes | Yes) ;;
         *)
@@ -109,4 +109,6 @@ release version="":
     git tag --force "${major_tag}" "${tag}"
     git push origin "${tag}"
     git push --force origin "${major_tag}"
-    gh release create "${tag}" --title "${tag}" --generate-notes
+    release_url="$(gh release create "${tag}" --draft --title "${tag}" --generate-notes)"
+    echo "Created draft release: ${release_url}"
+    echo "Open it in GitHub, check 'Publish this Action to the GitHub Marketplace', and click 'Publish release'."

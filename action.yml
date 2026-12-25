@@ -1,4 +1,4 @@
-name: groma
+name: groma PR Labels & Summary
 description: Install and run groma for AST-aware pull request summaries and smart labels
 author: Marc Beck König
 
