@@ -1,6 +1,6 @@
 # groma-action
 
-GitHub Action to install and run [groma](https://github.com/CramBL/groma) — AST-aware pull request summaries and smart labels for Rust, Python, TypeScript and JavaScript repositories.
+GitHub Action to install and run [groma](https://github.com/CramBL/groma) for AST-aware pull request summaries and smart labels in Rust, Python, TypeScript and JavaScript repositories.
 
 - **Fast direct download**: fetches the prebuilt release archive directly from GitHub Releases for Linux (`x86_64`, `aarch64`), macOS (`aarch64`, `x86_64`), and Windows (`x86_64`), caches it in the runner tool cache, and verifies `SHA256SUMS` (with optional `gh attestation verify`).
 - **All-in-one or setup-only**: run `groma run`, fork-safe two-phase `analyze` + `publish`, `validate-config`, or just `setup` to put `groma` on `PATH`.
