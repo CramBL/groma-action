@@ -86,7 +86,7 @@ resolve_version() {
     response="$(curl "${curl_args[@]}" "${API_URL}/repos/${REPO}/releases/latest")" \
       || fail "Failed to resolve latest ${REPO} release from GitHub API"
 
-    if command -v jq >/dev/null 2>&1; then
+    if command -v jq > /dev/null 2>&1; then
       tag="$(printf '%s' "${response}" | jq -r '.tag_name // empty')"
     else
       tag="$(printf '%s' "${response}" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
@@ -105,9 +105,9 @@ resolve_version() {
 
 sha256_file() {
   local file="$1"
-  if command -v sha256sum >/dev/null 2>&1; then
+  if command -v sha256sum > /dev/null 2>&1; then
     sha256sum < "${file}" | awk '{ print tolower($1) }'
-  elif command -v shasum >/dev/null 2>&1; then
+  elif command -v shasum > /dev/null 2>&1; then
     shasum -a 256 < "${file}" | awk '{ print tolower($1) }'
   else
     fail "Neither sha256sum nor shasum is available to verify download integrity"
@@ -120,10 +120,10 @@ extract_archive() {
 
   if [[ "${ARCHIVE_EXT}" == "tar.gz" ]]; then
     tar -xzf "${archive_path}" -C "${dest_dir}"
-  elif command -v unzip >/dev/null 2>&1; then
+  elif command -v unzip > /dev/null 2>&1; then
     unzip -qo "${archive_path}" -d "${dest_dir}"
-  elif command -v 7z >/dev/null 2>&1; then
-    7z x -y "-o${dest_dir}" "${archive_path}" >/dev/null
+  elif command -v 7z > /dev/null 2>&1; then
+    7z x -y "-o${dest_dir}" "${archive_path}" > /dev/null
   else
     fail "Neither unzip nor 7z is available to extract ${archive_path}"
   fi
@@ -166,7 +166,7 @@ main() {
     echo "Verified SHA-256 for ${archive}"
 
     if [[ "${GROMA_VERIFY_ATTESTATION:-false}" == "true" ]]; then
-      command -v gh >/dev/null 2>&1 || fail "verify-attestation requires the GitHub CLI (gh)"
+      command -v gh > /dev/null 2>&1 || fail "verify-attestation requires the GitHub CLI (gh)"
       echo "Verifying artifact attestation..."
       GH_TOKEN="${GROMA_GITHUB_TOKEN:-}" gh attestation verify "${tmp_dir}/${archive}" --repo "${REPO}"
     fi

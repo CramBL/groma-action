@@ -23,8 +23,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run shellcheck
-        run: shellcheck scripts/*.sh
+      - name: Install lint tools
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
+        with:
+          tool: just,typos-cli,zizmor,actionlint,shfmt
+
+      - name: Run linters
+        run: just lint
 
   test:
     name: Test (${{ matrix.os }})
