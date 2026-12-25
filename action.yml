@@ -126,7 +126,7 @@ runs:
         GROMA_VERSION: ${{ inputs.version }}
         GROMA_GITHUB_TOKEN: ${{ inputs.token }}
         GROMA_VERIFY_ATTESTATION: ${{ inputs.verify-attestation }}
-      run: bash "${GITHUB_ACTION_PATH}/scripts/install.sh"
+      run: env -u BASH_ENV -u ENV -u CDPATH -u SHELLOPTS -u BASHOPTS bash --noprofile --norc "${GITHUB_ACTION_PATH:?}/scripts/install.sh"
 
     - name: Download analysis artifact
       if: >-
@@ -157,7 +157,7 @@ runs:
         GROMA_BASE_REF: ${{ inputs.base-ref || github.event.pull_request.base.ref }}
         GROMA_HEAD_SHA: ${{ inputs.head-sha || (inputs.command == 'publish' && github.event.workflow_run.head_sha) || github.event.pull_request.head.sha }}
         GITHUB_TOKEN: ${{ inputs.token }}
-      run: bash "${GITHUB_ACTION_PATH}/scripts/run.sh"
+      run: env -u BASH_ENV -u ENV -u CDPATH -u SHELLOPTS -u BASHOPTS bash --noprofile --norc "${GITHUB_ACTION_PATH:?}/scripts/run.sh"
 
     - name: Upload analysis artifact
       if: inputs.command == 'analyze' && inputs.upload-artifact == 'true'

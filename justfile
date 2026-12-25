@@ -14,7 +14,8 @@ fmt-fix:
     shfmt -w -i 2 -ci -bn -sr scripts/*.sh
 
 actionlint:
-    actionlint
+    # actionlint does not recognize GitHub's `$/` self-repository syntax yet
+    actionlint -ignore 'specifying action "\$/" in invalid format'
 
 typos:
     typos

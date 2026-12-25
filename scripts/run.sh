@@ -21,6 +21,7 @@ main() {
       ;;
 
     validate-config)
+      unset GITHUB_TOKEN
       args+=("validate-config")
       if [[ -n "${GROMA_CONFIG:-}" ]]; then
         args+=("--config" "${GROMA_CONFIG}")
@@ -28,7 +29,11 @@ main() {
       ;;
 
     analyze)
+      unset GITHUB_TOKEN
       local artifact_path="${GROMA_ARTIFACT_PATH:-groma-analysis.json}"
+      if [[ "${artifact_path}" == *$'\n'* || "${artifact_path}" == *$'\r'* ]]; then
+        fail "artifact-path must not contain newline characters"
+      fi
       mkdir -p "$(dirname "${artifact_path}")"
 
       args+=("analyze" "--output" "${artifact_path}")

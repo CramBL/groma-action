@@ -73,18 +73,24 @@ resolve_version() {
   if [[ "${raw}" == "latest" ]]; then
     local -a curl_args=(
       -fsSL
+      --proto '=https'
+      --connect-timeout 15
+      --max-time 60
       --retry 3
       --retry-delay 2
       -H "Accept: application/vnd.github+json"
       -H "X-GitHub-Api-Version: 2022-11-28"
     )
-    if [[ -n "${GROMA_GITHUB_TOKEN:-}" ]]; then
-      curl_args+=(-H "Authorization: Bearer ${GROMA_GITHUB_TOKEN}")
-    fi
 
     local response tag
-    response="$(curl "${curl_args[@]}" "${API_URL}/repos/${REPO}/releases/latest")" \
-      || fail "Failed to resolve latest ${REPO} release from GitHub API"
+    if [[ -n "${GROMA_GITHUB_TOKEN:-}" ]]; then
+      response="$(printf 'header = "Authorization: Bearer %s"\n' "${GROMA_GITHUB_TOKEN}" \
+        | curl "${curl_args[@]}" -K - "${API_URL}/repos/${REPO}/releases/latest")" \
+        || fail "Failed to resolve latest ${REPO} release from GitHub API"
+    else
+      response="$(curl "${curl_args[@]}" "${API_URL}/repos/${REPO}/releases/latest")" \
+        || fail "Failed to resolve latest ${REPO} release from GitHub API"
+    fi
 
     if command -v jq > /dev/null 2>&1; then
       tag="$(printf '%s' "${response}" | jq -r '.tag_name // empty')"
@@ -141,7 +147,7 @@ main() {
   if [[ -x "${bin_path}" ]] || [[ "${ARCHIVE_EXT}" == "zip" && -f "${bin_path}" ]]; then
     echo "Using cached groma v${VERSION} (${TARGET}) from ${install_dir}"
   else
-    local tmp_dir archive archive_url sums_url expected_sha actual_sha
+    local tmp_dir extract_dir staged_bin archive archive_url sums_url expected_sha actual_sha
     tmp_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/groma-install.XXXXXX")"
     trap 'rm -rf "${tmp_dir:-}"' EXIT
 
@@ -150,7 +156,14 @@ main() {
     sums_url="${DOWNLOAD_BASE}/v${VERSION}/SHA256SUMS"
 
     echo "Downloading groma v${VERSION} (${TARGET})..."
-    local -a dl_args=(-fsSL --retry 3 --retry-delay 2)
+    local -a dl_args=(
+      -fsSL
+      --proto '=https'
+      --connect-timeout 15
+      --max-time 120
+      --retry 3
+      --retry-delay 2
+    )
     curl "${dl_args[@]}" -o "${tmp_dir}/${archive}" "${archive_url}" \
       || fail "Failed to download ${archive_url}"
     curl "${dl_args[@]}" -o "${tmp_dir}/SHA256SUMS" "${sums_url}" \
@@ -171,13 +184,19 @@ main() {
       GH_TOKEN="${GROMA_GITHUB_TOKEN:-}" gh attestation verify "${tmp_dir}/${archive}" --repo "${REPO}"
     fi
 
-    mkdir -p "${install_dir}"
-    extract_archive "${tmp_dir}/${archive}" "${install_dir}"
+    extract_dir="${tmp_dir}/extract"
+    mkdir -p "${extract_dir}"
+    extract_archive "${tmp_dir}/${archive}" "${extract_dir}"
 
+    [[ -f "${extract_dir}/${BIN_NAME}" ]] || fail "Expected binary not found after extraction: ${BIN_NAME}"
     if [[ "${ARCHIVE_EXT}" != "zip" ]]; then
-      chmod +x "${bin_path}"
+      chmod +x "${extract_dir}/${BIN_NAME}"
     fi
-    [[ -f "${bin_path}" ]] || fail "Expected binary not found after extraction: ${bin_path}"
+
+    mkdir -p "${install_dir}"
+    staged_bin="${install_dir}/${BIN_NAME}.tmp.$$"
+    cp "${extract_dir}/${BIN_NAME}" "${staged_bin}"
+    mv -f "${staged_bin}" "${bin_path}"
   fi
 
   if [[ -n "${GITHUB_PATH:-}" ]]; then

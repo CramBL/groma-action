@@ -26,7 +26,17 @@ jobs:
       - name: Install lint tools
         uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
-          tool: just,typos-cli,zizmor,actionlint,shfmt
+          tool: just,typos-cli,zizmor,shfmt
+
+      - name: Install actionlint
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/actionlint.tar.gz"
+          curl -fsSL --proto '=https' -o "${archive}" \
+            "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  ${archive}" | sha256sum -c -
+          tar -xzf "${archive}" -C "${RUNNER_TEMP}" actionlint
+          printf '%s\n' "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
 
       - name: Run linters
         run: just lint
