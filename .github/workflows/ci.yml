@@ -52,8 +52,7 @@ jobs:
       matrix:
         os:
           - ubuntu-latest
-          # Re-enable once the repository is public (free ARM64 runners are public-only):
-          # - ubuntu-24.04-arm
+          - ubuntu-24.04-arm
           - macos-latest
           - windows-latest
     steps:
