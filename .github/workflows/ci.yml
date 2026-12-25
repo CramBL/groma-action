@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [trunk]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint scripts and workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run shellcheck
+        run: shellcheck scripts/*.sh
+
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          # Re-enable once the repository is public (free ARM64 runners are public-only):
+          # - ubuntu-24.04-arm
+          - macos-latest
+          - windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install latest groma (cold cache)
+        id: latest
+        uses: $/
+        with:
+          command: setup
+          version: latest
+
+      - name: Verify binary on PATH and outputs
+        shell: bash
+        env:
+          INSTALLED_VERSION: ${{ steps.latest.outputs.version }}
+          BINARY_PATH: ${{ steps.latest.outputs.binary-path }}
+        run: |
+          set -euo pipefail
+          test -n "${INSTALLED_VERSION}"
+          test -f "${BINARY_PATH}"
+          groma --version
+
+      - name: Install same version again (warm tool-cache)
+        uses: $/
+        with:
+          command: setup
+          version: ${{ steps.latest.outputs.version }}
+
+      - name: Test validate-config command
+        shell: bash
+        run: |
+          printf 'schema_version = 1\n' > "${RUNNER_TEMP}/test-groma.toml"
+
+      - name: Run validate-config via action
+        uses: $/
+        with:
+          command: validate-config
+          version: ${{ steps.latest.outputs.version }}
+          config: ${{ runner.temp }}/test-groma.toml

@@ -1,0 +1,169 @@
+name: groma
+description: Install and run groma for AST-aware pull request summaries and smart labels
+author: Marc Beck König
+
+branding:
+  icon: tag
+  color: blue
+
+inputs:
+  command:
+    description: >-
+      Command to run: `run`, `analyze`, `publish`, `validate-config`, or `setup`
+      (install only, adding `groma` to PATH).
+    required: false
+    default: run
+  version:
+    description: >-
+      groma release version to install (e.g. `0.7.0`, `v0.7.0`, or `latest`).
+    required: false
+    default: latest
+  token:
+    description: >-
+      GitHub token used to query releases (avoiding API rate limits), download
+      artifacts in `publish`, and update labels/comments in `run` and `publish`.
+    required: false
+    default: ${{ github.token }}
+  config:
+    description: >-
+      Path to the groma configuration file. Defaults to `.github/groma.toml` or
+      `.groma.toml`.
+    required: false
+    default: ""
+  dry-run:
+    description: >-
+      Read the forge and print planned changes without applying them (`run` and
+      `publish` only).
+    required: false
+    default: "false"
+  format:
+    description: >-
+      Output format for `run` and `publish` (`pretty` or `json`).
+    required: false
+    default: pretty
+  color:
+    description: >-
+      When to color terminal output (`auto`, `always`, or `never`).
+    required: false
+    default: auto
+  log-format:
+    description: >-
+      Diagnostic log format (`pretty` or `json`).
+    required: false
+    default: pretty
+  artifact-name:
+    description: >-
+      Artifact name used when uploading in `analyze` or downloading in `publish`.
+    required: false
+    default: groma-analysis
+  artifact-path:
+    description: >-
+      Path to the analysis JSON file. In `analyze`, overrides where the file is
+      written. In `publish`, points to an already-downloaded file and skips
+      automatic artifact download.
+    required: false
+    default: ""
+  upload-artifact:
+    description: >-
+      Whether `analyze` should upload the analysis artifact automatically.
+    required: false
+    default: "true"
+  download-artifact:
+    description: >-
+      Whether `publish` should download the analysis artifact automatically when
+      `artifact-path` is not set.
+    required: false
+    default: "true"
+  review-number:
+    description: >-
+      Pull request number. Defaults to `github.event.pull_request.number` for
+      `run` and `analyze`.
+    required: false
+    default: ""
+  base-ref:
+    description: >-
+      Base revision for `analyze`. Defaults to
+      `github.event.pull_request.base.ref`.
+    required: false
+    default: ""
+  head-sha:
+    description: >-
+      Head commit SHA for `analyze` (`github.event.pull_request.head.sha`) or
+      expected head commit for `publish` (`github.event.workflow_run.head_sha`).
+    required: false
+    default: ""
+  workflow-run-id:
+    description: >-
+      Workflow run ID to download the analysis artifact from in `publish`.
+      Defaults to `github.event.workflow_run.id`.
+    required: false
+    default: ""
+  verify-attestation:
+    description: >-
+      Verify the release archive provenance with `gh attestation verify` in
+      addition to SHA-256 verification.
+    required: false
+    default: "false"
+
+outputs:
+  version:
+    description: Resolved groma version that was installed.
+    value: ${{ steps.install.outputs.version }}
+  binary-path:
+    description: Path to the installed groma executable.
+    value: ${{ steps.install.outputs.binary-path }}
+  artifact-path:
+    description: Path to the analysis JSON file (set in `analyze` mode).
+    value: ${{ steps.run.outputs.artifact-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install groma
+      id: install
+      shell: bash
+      env:
+        GROMA_VERSION: ${{ inputs.version }}
+        GROMA_GITHUB_TOKEN: ${{ inputs.token }}
+        GROMA_VERIFY_ATTESTATION: ${{ inputs.verify-attestation }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/install.sh"
+
+    - name: Download analysis artifact
+      if: >-
+        inputs.command == 'publish' &&
+        inputs.download-artifact == 'true' &&
+        inputs.artifact-path == ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ runner.temp }}/groma-analysis
+        run-id: ${{ inputs.workflow-run-id || github.event.workflow_run.id }}
+        github-token: ${{ inputs.token }}
+
+    - name: Run groma
+      id: run
+      if: inputs.command != 'setup'
+      shell: bash
+      env:
+        GROMA_BIN: ${{ steps.install.outputs.binary-path }}
+        GROMA_COMMAND: ${{ inputs.command }}
+        GROMA_CONFIG: ${{ inputs.config }}
+        GROMA_DRY_RUN: ${{ inputs.dry-run }}
+        GROMA_FORMAT: ${{ inputs.format }}
+        GROMA_COLOR: ${{ inputs.color }}
+        GROMA_LOG_FORMAT: ${{ inputs.log-format }}
+        GROMA_ARTIFACT_PATH: ${{ inputs.artifact-path || format('{0}/groma-analysis/groma-analysis.json', runner.temp) }}
+        GROMA_REVIEW_NUMBER: ${{ inputs.review-number || github.event.pull_request.number }}
+        GROMA_BASE_REF: ${{ inputs.base-ref || github.event.pull_request.base.ref }}
+        GROMA_HEAD_SHA: ${{ inputs.head-sha || (inputs.command == 'publish' && github.event.workflow_run.head_sha) || github.event.pull_request.head.sha }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/run.sh"
+
+    - name: Upload analysis artifact
+      if: inputs.command == 'analyze' && inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.run.outputs.artifact-path }}
+        retention-days: 1
+        if-no-files-found: error
