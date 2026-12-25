@@ -46,7 +46,11 @@ test version="latest":
     GROMA_VERSION="${ver}" bash scripts/install.sh
 
     printf 'schema_version = 1\n' > "${tmp}/groma.toml"
-    GROMA_BIN="${bin}" GROMA_COMMAND=validate-config GROMA_CONFIG="${tmp}/groma.toml" bash scripts/run.sh
+    GROMA_BIN="${bin}" GROMA_COMMAND=validate-config GROMA_ACTION_CONFIG="${tmp}/groma.toml" bash scripts/run.sh
+    # Also test auto-discovery with empty GROMA_ACTION_CONFIG (matching default action input)
+    mkdir -p "${tmp}/repo"
+    printf 'schema_version = 1\n' > "${tmp}/repo/.groma.toml"
+    (cd "${tmp}/repo" && GROMA_BIN="${bin}" GROMA_COMMAND=validate-config GROMA_ACTION_CONFIG="" bash "${OLDPWD}/scripts/run.sh")
 
 ci: lint test
 

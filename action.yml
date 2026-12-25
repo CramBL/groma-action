@@ -147,7 +147,7 @@ runs:
       env:
         GROMA_BIN: ${{ steps.install.outputs.binary-path }}
         GROMA_COMMAND: ${{ inputs.command }}
-        GROMA_CONFIG: ${{ inputs.config }}
+        GROMA_ACTION_CONFIG: ${{ inputs.config }}
         GROMA_DRY_RUN: ${{ inputs.dry-run }}
         GROMA_FORMAT: ${{ inputs.format }}
         GROMA_COLOR: ${{ inputs.color }}

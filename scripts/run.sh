@@ -23,8 +23,8 @@ main() {
     validate-config)
       unset GITHUB_TOKEN
       args+=("validate-config")
-      if [[ -n "${GROMA_CONFIG:-}" ]]; then
-        args+=("--config" "${GROMA_CONFIG}")
+      if [[ -n "${GROMA_ACTION_CONFIG:-}" ]]; then
+        args+=("--config" "${GROMA_ACTION_CONFIG}")
       fi
       ;;
 
@@ -37,8 +37,8 @@ main() {
       mkdir -p "$(dirname "${artifact_path}")"
 
       args+=("analyze" "--output" "${artifact_path}")
-      if [[ -n "${GROMA_CONFIG:-}" ]]; then
-        args+=("--config" "${GROMA_CONFIG}")
+      if [[ -n "${GROMA_ACTION_CONFIG:-}" ]]; then
+        args+=("--config" "${GROMA_ACTION_CONFIG}")
       fi
       if [[ -n "${GROMA_BASE_REF:-}" ]]; then
         args+=("--base" "${GROMA_BASE_REF}")
@@ -67,8 +67,8 @@ main() {
         "--expected-head" "${GROMA_HEAD_SHA}"
         "--format" "${GROMA_FORMAT:-pretty}"
       )
-      if [[ -n "${GROMA_CONFIG:-}" ]]; then
-        args+=("--config" "${GROMA_CONFIG}")
+      if [[ -n "${GROMA_ACTION_CONFIG:-}" ]]; then
+        args+=("--config" "${GROMA_ACTION_CONFIG}")
       fi
       if [[ -n "${GROMA_REVIEW_NUMBER:-}" ]]; then
         args+=("--review-number" "${GROMA_REVIEW_NUMBER}")
@@ -86,8 +86,8 @@ main() {
         "--review-number" "${GROMA_REVIEW_NUMBER}"
         "--format" "${GROMA_FORMAT:-pretty}"
       )
-      if [[ -n "${GROMA_CONFIG:-}" ]]; then
-        args+=("--config" "${GROMA_CONFIG}")
+      if [[ -n "${GROMA_ACTION_CONFIG:-}" ]]; then
+        args+=("--config" "${GROMA_ACTION_CONFIG}")
       fi
       if [[ "${GROMA_DRY_RUN:-false}" == "true" ]]; then
         args+=("--dry-run")

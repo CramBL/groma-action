@@ -89,9 +89,20 @@ jobs:
         run: |
           printf 'schema_version = 1\n' > "${RUNNER_TEMP}/test-groma.toml"
 
-      - name: Run validate-config via action
+      - name: Run validate-config via action (explicit config)
         uses: $/
         with:
           command: validate-config
           version: ${{ steps.latest.outputs.version }}
           config: ${{ runner.temp }}/test-groma.toml
+
+      - name: Run validate-config via action (auto-discovered config)
+        shell: bash
+        run: |
+          printf 'schema_version = 1\n' > .groma.toml
+
+      - name: Validate auto-discovered config
+        uses: $/
+        with:
+          command: validate-config
+          version: ${{ steps.latest.outputs.version }}
